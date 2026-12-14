@@ -6,7 +6,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
 STUDIO_PATH = "/api/v1/copilot-mcp/mcp"

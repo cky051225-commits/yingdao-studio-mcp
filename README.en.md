@@ -1,6 +1,6 @@
 # Yingdao Studio MCP
 
-[简体中文](README.md) · [Windows download](../../releases/latest) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Windows download](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [Changelog](CHANGELOG.md)
 
 A local Model Context Protocol bridge for Yingdao Studio on Windows. It connects stdio clients such as Codex to the designer’s loopback Copilot MCP endpoint. Use it to inspect apps and flows, check diagnostics, look up instruction documentation, and edit or run flows.
 
@@ -8,7 +8,7 @@ A local Model Context Protocol bridge for Yingdao Studio on Windows. It connects
 
 Requirements are Windows, Python 3.11 or later, and a running Yingdao Studio designer with an app open. Studio 6.4.14 was tested. The bridge uses the Python standard library.
 
-1. Extract `yingdao-studio-mcp-windows.zip` from [Releases](../../releases/latest).
+1. Extract `yingdao-studio-mcp-windows.zip` from [Releases](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest).
 2. Run `install.cmd` to register `yingdao_studio` in Codex, then run `check.cmd` to verify the connection.
 3. Restart Codex and ask it to call `yd_status` and `yd_flows`.
 

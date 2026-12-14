@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Write UTF-8 diagnostics from both Windows command-line scripts, including when output is redirected.
+- Use absolute release links so the instructions also work from downloaded copies.
+
 ## 1.1.0
 
 First public release of the Windows stdio bridge.

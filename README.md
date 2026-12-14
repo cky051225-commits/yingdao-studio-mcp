@@ -2,7 +2,7 @@
 
 影刀 Studio MCP 是面向 Windows 的本地桥接服务。Codex 等 MCP 客户端可以通过它查看影刀应用和流程、查询指令文档、运行静态检查，以及编辑、保存和运行流程。
 
-[English](README.en.md) · [下载便携版](../../releases/latest) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [下载便携版](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [更新记录](CHANGELOG.md)
 
 ```text
 Codex / MCP 客户端 ── stdio ── 影刀 Studio MCP ── 本机 HTTP ── 影刀应用设计器
@@ -12,7 +12,7 @@ Codex / MCP 客户端 ── stdio ── 影刀 Studio MCP ── 本机 HTTP �
 
 需要 Windows、Python 3.11 或更高版本，以及提供 Copilot MCP 本地端点的影刀应用设计器。已在影刀 Studio 6.4.14 实测。项目使用 Python 标准库。
 
-1. 从 [Releases](../../releases/latest) 下载 `yingdao-studio-mcp-windows.zip` 并解压。
+1. 从 [Releases](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) 下载 `yingdao-studio-mcp-windows.zip` 并解压。
 2. 在影刀应用设计器打开要操作的应用。
 3. 双击 `install.cmd` 注册到 Codex。双击 `check.cmd` 检查连接，然后重新打开 Codex。
 4. 在 Codex 中试用「调用 `yd_status` 和 `yd_flows`，查看当前影刀应用与流程」。
