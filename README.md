@@ -2,7 +2,7 @@
 
 影刀 Studio MCP 是面向 Windows 的本地桥接服务。Codex 等 MCP 客户端可以通过它查看影刀应用和流程、查询指令文档、运行静态检查，以及编辑、保存和运行流程。
 
-[English](README.en.md) · [下载便携版](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [下载便携版](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [接口说明与工作原理](docs/mcp.md) · [更新记录](CHANGELOG.md)
 
 ```text
 Codex / MCP 客户端 ── stdio ── 影刀 Studio MCP ── 本机 HTTP ── 影刀应用设计器
@@ -62,6 +62,12 @@ py -3 -I .\smoke.py --port 42600
 | `yd_command` | 转发影刀高级命令，可编辑或运行流程 |
 
 修改前先用 `yd_status` 确认目标应用，用 `yd_flows` 获取流程 ID。可视化流程用 `xbot_visual` 指令描述，影刀编译后在设计器中呈现为可视化模块。操作共享应用或生产流程时，建议先在只读模式中核对目标。`yd_command` 的能力以本机影刀提供的命令为准。运行超时后，应先按 `run_id` 查询既有运行状态。
+
+## MCP 工作原理
+
+Codex 通过 `stdio` 启动本项目，使用 `tools/list` 获取工具与参数定义，再通过 `tools/call` 调用工具。桥接服务将流程操作转换成影刀 Studio 的 `xbot-bash` 命令，经本机 HTTP 发送到 6.4.14 的 `/api/v1/copilot-mcp/mcp`。流程的编译、保存和执行由影刀 Studio 完成。 [MCP 工具规范](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
+
+默认自动发现影刀进程的本机监听端口，并通过握手确认服务身份。影刀重启并重新打开应用后，下次调用会重新定位端点。完整工具参数、请求示例、会话头和重连行为见[接口说明与工作原理](docs/mcp.md)。
 
 ## 检测和卸载
 

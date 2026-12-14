@@ -1,6 +1,6 @@
 # Yingdao Studio MCP
 
-[简体中文](README.md) · [Windows download](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Windows download](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [MCP interface and architecture (Chinese)](docs/mcp.md) · [Changelog](CHANGELOG.md)
 
 A local Model Context Protocol bridge for Yingdao Studio on Windows. It connects stdio clients such as Codex to the designer’s loopback Copilot MCP endpoint. Use it to inspect apps and flows, check diagnostics, look up instruction documentation, and edit or run flows.
 
