@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- Discover the local Studio 6.4.14 MCP port and rediscover it after a restart.
+- Keep explicit port overrides for troubleshooting. An interrupted edit or run is not replayed.
+
 ## 1.1.1
 
 - Write UTF-8 diagnostics from both Windows command-line scripts, including when output is redirected.

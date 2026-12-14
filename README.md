@@ -48,7 +48,7 @@ py -3 -I .\smoke.py --port 42600
 
 | 环境变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| `YINGDAO_STUDIO_PORT` | `42500` | 本机 Copilot MCP 端口，使用 `127.0.0.1` |
+| `YINGDAO_STUDIO_PORT` | 自动发现 | 手动指定本机端口，使用 `127.0.0.1` |
 | `YINGDAO_STUDIO_READ_ONLY` | `0` | 设置为 `1` 时，仅列出并允许调用 7 个只读工具 |
 
 ## 工具
@@ -79,6 +79,6 @@ py -3 -B -m unittest discover -s tests -v
 codex mcp remove yingdao_studio
 ```
 
-连接失败时，检查设计器是否已打开应用、端口是否正确，以及当前影刀版本是否提供 `/api/v1/copilot-mcp/mcp`。提交 Issue 时可附上影刀版本、失败指令和脱敏后的报错。
+默认通过 Windows 上的影刀 Studio 进程查找 6.4.14 的本地 MCP 监听端口，用握手确认端点。影刀重启并重新打开应用后，下一次调用会自动找到新端口。已有配置如果明确设置了 `YINGDAO_STUDIO_PORT`，可删除该项以启用自动发现。提交 Issue 时可附上影刀版本、失败指令和脱敏后的报错。
 
 本项目是独立的社区桥接服务。项目源码使用 [MIT 许可证](LICENSE)。影刀应用设计器由其提供方单独分发。 [Codex 配置参考](https://learn.chatgpt.com/docs/config-file/config-reference) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)

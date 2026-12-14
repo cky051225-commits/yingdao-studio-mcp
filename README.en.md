@@ -12,7 +12,7 @@ Requirements are Windows, Python 3.11 or later, and a running Yingdao Studio des
 2. Run `install.cmd` to register `yingdao_studio` in Codex, then run `check.cmd` to verify the connection.
 3. Restart Codex and ask it to call `yd_status` and `yd_flows`.
 
-For other stdio clients, set the command to the absolute path to Python and the arguments to `-I` and the absolute path to `server.py`. Set `YINGDAO_STUDIO_PORT` to override the default loopback port (`42500`). Set `YINGDAO_STUDIO_READ_ONLY=1` for the seven read-only tools. In Codex, `install.cmd --read-only` writes this setting for you.
+For other stdio clients, set the command to the absolute path to Python and the arguments to `-I` and the absolute path to `server.py`. The bridge finds the local listener of Studio 6.4.14 and discovers the new port on the next call after a restart. Set `YINGDAO_STUDIO_PORT` to pin the port, or unset it to resume automatic discovery. Set `YINGDAO_STUDIO_READ_ONLY=1` for the seven read-only tools. In Codex, `install.cmd --read-only` writes this setting for you.
 
 Check the active app with `yd_status` before using a tool that can modify or run flows. The full catalog has 12 tools. The advanced `yd_command` tool delegates to the commands made available by the local Studio designer.
 

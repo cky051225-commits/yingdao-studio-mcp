@@ -33,7 +33,7 @@ def registration(port, read_only=False):
         f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in entry.items()
     )
     env = {}
-    if port != 42500:
+    if port is not None:
         env["YINGDAO_STUDIO_PORT"] = str(port)
     if read_only:
         env["YINGDAO_STUDIO_READ_ONLY"] = "1"
@@ -97,10 +97,10 @@ def install(target, entry, snippet):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", action="store_true", help="仅打印注册配置片段")
-    parser.add_argument("--port", type=int, default=42500, help="影刀 Copilot MCP 本机端口")
+    parser.add_argument("--port", type=int, help="手动指定影刀端口，省略时自动发现")
     parser.add_argument("--read-only", action="store_true", help="仅公开只读工具")
     options = parser.parse_args()
-    if not 1 <= options.port <= 65535:
+    if options.port is not None and not 1 <= options.port <= 65535:
         parser.error("--port 必须是 1–65535 的端口号")
     try:
         entry, snippet = registration(options.port, options.read_only)

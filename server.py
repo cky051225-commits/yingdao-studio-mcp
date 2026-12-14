@@ -1,15 +1,20 @@
+import csv
 import http.client
 import json
 import os
 import re
+import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
 STUDIO_PATH = "/api/v1/copilot-mcp/mcp"
+STUDIO_NAME = "xbot-copilot-mcp"
+STUDIO_EXE = "shadowbot.shell.exe"
+studio_port = None
 headers = {
     "Content-Type": "application/json",
     "Accept": "application/json, text/event-stream",
@@ -41,17 +46,61 @@ def upstream_result(message):
     return message["result"]
 
 
-def rpc(method, params, request_id=1):
+def configured_port():
+    value = os.environ.get("YINGDAO_STUDIO_PORT")
+    if value is None:
+        return None
     try:
-        port = int(os.environ.get("YINGDAO_STUDIO_PORT", "42500"))
-        if not 1 <= port <= 65535:
-            raise ValueError
+        port = int(value)
     except ValueError:
         raise ValueError("YINGDAO_STUDIO_PORT 必须是 1–65535 的端口号") from None
+    if not 1 <= port <= 65535:
+        raise ValueError("YINGDAO_STUDIO_PORT 必须是 1–65535 的端口号")
+    return port
+
+
+def system_output(name, *args):
+    executable = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / name
+    return subprocess.run(
+        [str(executable), *args],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=5,
+        check=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    ).stdout
+
+
+def studio_listeners(task_output, tcp_output):
+    pids = {
+        row[1] for row in csv.reader(task_output.splitlines())
+        if len(row) >= 2 and row[0].lower() == STUDIO_EXE and row[1].isdigit()
+    }
+    ports = set()
+    for line in tcp_output.splitlines():
+        parts = line.split()
+        if len(parts) != 5 or parts[0] != "TCP" or parts[4] not in pids:
+            continue
+        address, _, port = parts[1].rpartition(":")
+        if address in {"127.0.0.1", "0.0.0.0"} and parts[2] == "0.0.0.0:0" and port.isdigit():
+            ports.add(int(port))
+    return sorted(ports)
+
+
+def discover_ports():
+    if sys.platform != "win32":
+        raise RuntimeError("影刀 Studio 端口自动发现需要 Windows")
+    tasks = system_output("tasklist.exe", "/fi", f"IMAGENAME eq {STUDIO_EXE}", "/fo", "csv", "/nh")
+    return studio_listeners(tasks, system_output("netstat.exe", "-ano", "-p", "tcp"))
+
+
+def rpc(method, params, request_id=1, *, port=None, timeout=145):
+    port = studio_port if port is None else port
     data = {"jsonrpc": "2.0", "method": method, "params": params}
     if request_id is not None:
         data["id"] = request_id
-    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=145)) as connection:
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)) as connection:
         try:
             connection.request("POST", STUDIO_PATH, json.dumps(data).encode(), headers)
         except ConnectionRefusedError as error:
@@ -82,7 +131,7 @@ def rpc(method, params, request_id=1):
             return upstream_result(message)
 
 
-def init():
+def open_session(port):
     headers.pop("Mcp-Session-Id", None)
     headers.pop("MCP-Protocol-Version", None)
     info = rpc(
@@ -92,11 +141,47 @@ def init():
             "capabilities": {},
             "clientInfo": {"name": "yingdao-bridge", "version": VERSION},
         },
+        port=port,
+        timeout=2,
     )
-    if info["serverInfo"]["name"] != "xbot-copilot-mcp":
+    if info["serverInfo"]["name"] != STUDIO_NAME:
         raise ValueError("Unexpected Studio endpoint. Check YINGDAO_STUDIO_PORT.")
     headers["MCP-Protocol-Version"] = info["protocolVersion"]
-    rpc("notifications/initialized", {}, None)
+    rpc("notifications/initialized", {}, None, port=port, timeout=2)
+
+
+def init():
+    global studio_port
+    explicit = configured_port()
+    if explicit is not None:
+        open_session(explicit)
+        studio_port = explicit
+        return
+
+    previous, studio_port = studio_port, None
+    handshake_errors = (OSError, ValueError, RuntimeError, http.client.HTTPException, KeyError, TypeError)
+    if previous is not None:
+        try:
+            open_session(previous)
+        except handshake_errors:
+            pass
+        else:
+            studio_port = previous
+            return
+
+    try:
+        candidates = discover_ports()
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError("无法读取影刀监听端口，可用 YINGDAO_STUDIO_PORT 手动指定。") from error
+    for port in candidates:
+        if port != previous:
+            try:
+                open_session(port)
+            except handshake_errors:
+                continue
+            studio_port = port
+            return
+    raise ConnectionError("未找到影刀 Studio 6.4.14 的 MCP 接口。请在设计器中打开应用后重试。")
 
 
 def call(cmd, stdin=None):

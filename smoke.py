@@ -12,7 +12,9 @@ from threading import Timer
 
 def check(port, offline=False, read_only=False):
     server = Path(__file__).with_name("server.py").resolve(strict=True)
-    env = {**os.environ, "YINGDAO_STUDIO_PORT": str(port)}
+    env = dict(os.environ)
+    if port is not None:
+        env["YINGDAO_STUDIO_PORT"] = str(port)
     if read_only:
         env["YINGDAO_STUDIO_READ_ONLY"] = "1"
     with subprocess.Popen(
@@ -80,11 +82,11 @@ def check(port, offline=False, read_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=os.environ.get("YINGDAO_STUDIO_PORT", "42500"))
+    parser.add_argument("--port", type=int, help="手动指定影刀端口，省略时自动发现")
     parser.add_argument("--offline", action="store_true", help="只检测 stdio 握手与工具列表")
     parser.add_argument("--read-only", action="store_true", help="使用只读模式启动检测服务")
     options = parser.parse_args()
-    if not 1 <= options.port <= 65535:
+    if options.port is not None and not 1 <= options.port <= 65535:
         parser.error("--port 必须是 1–65535 的端口号")
     try:
         check(options.port, options.offline, options.read_only)

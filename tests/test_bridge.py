@@ -2,6 +2,9 @@ import io
 import json
 import os
 import unittest
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from unittest.mock import patch
 
 import server
@@ -79,6 +82,74 @@ class ToolTests(unittest.TestCase):
             })
             self.assertTrue(reply["result"]["isError"])
             call.assert_called_once_with("app info")
+
+
+class StudioHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path != server.STUDIO_PATH:
+            self.send_error(404)
+            return
+        if body["method"] == "initialize":
+            self.send_response(200)
+            self.send_header("Mcp-Session-Id", "test-session")
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "jsonrpc": "2.0", "id": body["id"], "result": {
+                    "serverInfo": {"name": server.STUDIO_NAME}, "protocolVersion": server.DEFAULT_PROTOCOL
+                },
+            }).encode())
+        elif self.headers.get("Mcp-Session-Id") == "test-session":
+            self.send_response(202)
+            self.end_headers()
+        else:
+            self.send_error(400)
+
+    def log_message(self, *args):
+        pass
+
+
+@contextmanager
+def fake_studio():
+    with HTTPServer(("127.0.0.1", 0), StudioHandler) as http:
+        worker = Thread(target=http.serve_forever, kwargs={"poll_interval": 0.01})
+        worker.start()
+        try:
+            yield http.server_port
+        finally:
+            http.shutdown()
+            worker.join()
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_only_ipv4_listeners_owned_by_studio(self):
+        tasks = '"ShadowBot.Shell.exe","2020","Console","1","123 MB"\n"other.exe","101","Console","1","1 MB"'
+        tcp = """
+        TCP 127.0.0.1:52001 0.0.0.0:0 LISTENING 2020
+        TCP 0.0.0.0:52002 0.0.0.0:0 LISTENING 2020
+        TCP 127.0.0.1:52003 0.0.0.0:0 LISTENING 101
+        TCP 127.0.0.1:52004 127.0.0.1:443 ESTABLISHED 2020
+        """
+        self.assertEqual(server.studio_listeners(tasks, tcp), [52001, 52002])
+
+    def test_discovers_replacement_after_cached_listener_closes(self):
+        with patch.dict(os.environ), patch.object(server, "studio_port", None):
+            os.environ.pop("YINGDAO_STUDIO_PORT", None)
+            with fake_studio() as replacement:
+                with fake_studio() as original, patch.object(server, "discover_ports", return_value=[original]):
+                    server.init()
+                    self.assertEqual(server.studio_port, original)
+                with patch.object(server, "discover_ports", return_value=[replacement]):
+                    server.init()
+                    self.assertEqual(server.studio_port, replacement)
+
+    @patch.dict(os.environ, {"YINGDAO_STUDIO_PORT": "42500"})
+    def test_explicit_port_skips_discovery(self):
+        with patch.object(server, "studio_port", None), patch.object(server, "open_session") as handshake:
+            with patch.object(server, "discover_ports") as discover:
+                server.init()
+            handshake.assert_called_once_with(42500)
+            discover.assert_not_called()
 
 
 if __name__ == "__main__":

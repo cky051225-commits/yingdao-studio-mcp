@@ -18,7 +18,7 @@ class InstallerTests(unittest.TestCase):
         })
 
     def test_preserves_and_backs_up_existing_config(self):
-        entry, snippet = install.registration(42500)
+        entry, snippet = install.registration(None)
         first = '# 中文注释\r\n[mcp_servers.other]\r\ncommand = "other"\r\n'.encode("utf-8-sig")
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             config = Path(folder) / "config.toml"
@@ -40,7 +40,8 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(config.read_bytes(), combined)
 
     def test_creates_config_in_new_home(self):
-        entry, snippet = install.registration(42500)
+        entry, snippet = install.registration(None)
+        self.assertNotIn("env", entry)
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             config = Path(folder) / "codex" / "config.toml"
             install.install(config, entry, snippet)
