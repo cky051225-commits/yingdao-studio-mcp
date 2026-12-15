@@ -8,10 +8,12 @@
 
 | 接口 | 传输 | 用途 |
 | --- | --- | --- |
-| Codex → 本项目 | `stdio`，每行一条 UTF-8 JSON-RPC 消息 | 客户端启动 `python -I server.py`，通过 `initialize` 协商，随后发现并调用 `yd_*` 工具 |
+| Codex → 本项目 | `stdio`，每行一条 UTF-8 JSON-RPC 消息 | 客户端启动桥接进程，通过 `initialize` 协商，随后发现并调用 `yd_*` 工具 |
 | 本项目 → 影刀 Studio | 本机回环 HTTP，`POST /api/v1/copilot-mcp/mcp` | 握手确认服务名为 `xbot-copilot-mcp`，然后调用影刀的 `xbot-bash` 并接收 JSON 或 SSE 响应 |
 
 这里的 Copilot MCP 指影刀设计器本机提供的接口。端口发现以 Windows 上的 `ShadowBot.Shell.exe` 进程及其监听端口为依据。 [影刀开发者社区的 6.4.14 接口说明](https://www.yingdao.com/community/detaildiscuss?id=1019898659614580736) · [MCP 生命周期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
+
+从 GitHub 安装后，通用客户端可用 `python -m yingdao_studio_mcp serve` 启动。Codex 注册命令会使用当前解释器和桥接脚本的绝对路径，通过 `-I` 启动脚本。 [安装方法](../README.md#从-github-安装)
 
 ## 一次调用是怎么完成的
 

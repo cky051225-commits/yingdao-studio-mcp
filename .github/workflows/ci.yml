@@ -22,3 +22,27 @@ jobs:
       - run: python -B -m unittest discover -s tests -v
       - run: python -I smoke.py --offline
       - run: python -I smoke.py --offline --read-only
+      - run: python -m pip install .
+      - run: python -I -m yingdao_studio_mcp --version
+      - run: python -I -m yingdao_studio_mcp check --offline --read-only
+      - name: Register and verify installed server
+        run: |
+          $env:CODEX_HOME = Join-Path $env:RUNNER_TEMP 'yingdao-codex'
+          python -I -m yingdao_studio_mcp install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import os
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          config = Path(os.environ["CODEX_HOME"]) / "config.toml"
+          entry = tomllib.loads(config.read_text("utf-8"))["mcp_servers"]["yingdao_studio"]
+          completed = subprocess.run(
+              [entry["command"], *entry["args"]],
+              input=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n',
+              capture_output=True,
+              check=True,
+          )
+          assert b"yd_status" in completed.stdout
+          '@ | python -I -

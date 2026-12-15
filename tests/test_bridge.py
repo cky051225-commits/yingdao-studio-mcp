@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest.mock import patch
 
-import server
+from yingdao_studio_mcp import server
 
 
 def request(method, params=None, request_id=1):

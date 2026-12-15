@@ -2,45 +2,67 @@
 
 影刀 Studio MCP 是面向 Windows 的本地桥接服务。Codex 等 MCP 客户端可以通过它查看影刀应用和流程、查询指令文档、运行静态检查，以及编辑、保存和运行流程。
 
-[English](README.en.md) · [下载便携版](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) · [接口说明与工作原理](docs/mcp.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [从 GitHub 安装](#从-github-安装) · [接口说明与工作原理](docs/mcp.md) · [更新记录](CHANGELOG.md) · [版本发布](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest)
 
 ```text
 Codex / MCP 客户端 ── stdio ── 影刀 Studio MCP ── 本机 HTTP ── 影刀应用设计器
 ```
 
-## 快速开始
+## 从 GitHub 安装
 
-需要 Windows、Python 3.11 或更高版本，以及提供 Copilot MCP 本地端点的影刀应用设计器。已在影刀 Studio 6.4.14 实测。项目使用 Python 标准库。
+需要 Windows、Python 3.11 或更高版本、Git，以及提供 Copilot MCP 本地端点的影刀应用设计器。当前实测版本为影刀 Studio 6.4.14。本项目运行时只使用 Python 标准库。
 
-1. 从 [Releases](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest) 下载 `yingdao-studio-mcp-windows.zip` 并解压。
-2. 在影刀应用设计器打开要操作的应用。
-3. 双击 `install.cmd` 注册到 Codex。双击 `check.cmd` 检查连接，然后重新打开 Codex。
-4. 在 Codex 中试用「调用 `yd_status` 和 `yd_flows`，查看当前影刀应用与流程」。
+在 PowerShell 执行下面三条命令。运行第三条前，在影刀应用设计器打开目标应用。
 
-安装器使用 `py` 启动器，或使用 `PATH` 中的 `python`。它写入当前用户的 `%USERPROFILE%\.codex\config.toml`，并识别 `CODEX_HOME`。合并前会备份已有配置。同名条目不一致时，安装器会提示使用 `--preview` 手动更新。
+```powershell
+py -3 -m pip install --user --upgrade "git+https://github.com/cky051225-commits/yingdao-studio-mcp.git@v1.2.0"
+py -3 -m yingdao_studio_mcp install
+py -3 -m yingdao_studio_mcp check
+```
+
+没有安装 Git 时，可让 pip 直接安装 GitHub 上的标签源码。pip 会自动获取并解包，之后执行上面的注册和检查命令。
+
+```powershell
+py -3 -m pip install --user --upgrade "https://github.com/cky051225-commits/yingdao-studio-mcp/archive/refs/tags/v1.2.0.tar.gz"
+```
+
+只有 `python` 命令时，把 `py -3` 换成 `python`。在虚拟环境中安装时省略 `--user`。连接成功后重新打开 Codex，发送「调用 `yd_status` 和 `yd_flows`，查看当前影刀应用与流程」。
+
+注册命令使用当前用户的 `%USERPROFILE%\.codex\config.toml`，并识别 `CODEX_HOME`。添加新条目前会备份已有配置。用旧便携包安装过的用户，可运行 `py -3 -m yingdao_studio_mcp install --preview` 获取新配置，替换原有的 `yingdao_studio` 条目。已有自定义端口或只读选项时，可在预览时加上对应参数。
+
+### 从克隆的仓库运行
+
+想直接查看或修改源码时，也可以克隆仓库并运行现有批处理。
+
+```powershell
+git clone https://github.com/cky051225-commits/yingdao-studio-mcp.git
+cd yingdao-studio-mcp
+.\install.cmd
+.\check.cmd
+```
 
 ## 配置
 
 ```powershell
 # 查看基于当前安装位置生成的 Codex 配置
-.\install.cmd --preview
+py -3 -m yingdao_studio_mcp install --preview
 
 # 只读注册
-.\install.cmd --read-only
+py -3 -m yingdao_studio_mcp install --read-only
 
 # 为实际使用其他 Copilot MCP 端口的机器设置端口
-.\install.cmd --port 42600
-py -3 -I .\smoke.py --port 42600
+py -3 -m yingdao_studio_mcp install --port 42600
+py -3 -m yingdao_studio_mcp check --port 42600
 ```
 
-其他支持 stdio 的客户端可以用本机 Python 绝对路径作为启动命令，参数设为 `-I` 和 `server.py` 的绝对路径。示例使用 JSON 配置，路径需要换成实际安装位置。
+其他支持 stdio 的客户端可以用安装此包的 Python 绝对路径作为启动命令。使用下面的 JSON 示例时，将命令中的路径换成自己的 Python 路径。也可以复制 `install --preview` 输出的 `command` 和 `args`。
 
 ```json
 {
   "mcpServers": {
     "yingdao_studio": {
       "command": "C:\\Python311\\python.exe",
-      "args": ["-I", "C:\\Tools\\yingdao-studio-mcp\\server.py"]
+      "args": ["-m", "yingdao_studio_mcp", "serve"]
     }
   }
 }
@@ -69,21 +91,24 @@ Codex 通过 `stdio` 启动本项目，使用 `tools/list` 获取工具与参数
 
 默认自动发现影刀进程的本机监听端口，并通过握手确认服务身份。影刀重启并重新打开应用后，下次调用会重新定位端点。完整工具参数、请求示例、会话头和重连行为见[接口说明与工作原理](docs/mcp.md)。
 
-## 检测和卸载
+## 检测、升级和卸载
 
 ```powershell
 # 仅验证 stdio 握手和只读工具列表，可在未启动影刀时运行
-py -3 -I .\smoke.py --offline --read-only
+py -3 -m yingdao_studio_mcp check --offline --read-only
 
 # 验证影刀连接和当前应用
-py -3 -I .\smoke.py
+py -3 -m yingdao_studio_mcp check
 
-# 运行本地单元测试
+# 在源码仓库运行单元测试
 py -3 -B -m unittest discover -s tests -v
 
 # 从 Codex 移除注册
 codex mcp remove yingdao_studio
+py -3 -m pip uninstall yingdao-studio-mcp
 ```
+
+升级时，使用同一个 Python 重新执行安装命令，将标签替换为[发布页](https://github.com/cky051225-commits/yingdao-studio-mcp/releases)上的目标版本，然后重新打开 MCP 客户端。
 
 默认通过 Windows 上的影刀 Studio 进程查找 6.4.14 的本地 MCP 监听端口，用握手确认端点。影刀重启并重新打开应用后，下一次调用会自动找到新端口。已有配置如果明确设置了 `YINGDAO_STUDIO_PORT`，可删除该项以启用自动发现。提交 Issue 时可附上影刀版本、失败指令和脱敏后的报错。
 

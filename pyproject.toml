@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yingdao-studio-mcp"
+dynamic = ["version"]
+description = "Local stdio MCP bridge for Yingdao Studio on Windows"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["mcp", "yingdao", "shadowbot", "rpa", "codex"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Repository = "https://github.com/cky051225-commits/yingdao-studio-mcp"
+Documentation = "https://github.com/cky051225-commits/yingdao-studio-mcp/blob/main/docs/mcp.md"
+Issues = "https://github.com/cky051225-commits/yingdao-studio-mcp/issues"
+
+[project.scripts]
+yingdao-studio-mcp = "yingdao_studio_mcp.__main__:main"
+
+[tool.setuptools]
+packages = ["yingdao_studio_mcp"]
+
+[tool.setuptools.dynamic]
+version = { attr = "yingdao_studio_mcp.server.VERSION" }

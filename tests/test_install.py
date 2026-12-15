@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import install
+from yingdao_studio_mcp import install
 
 
 class InstallerTests(unittest.TestCase):

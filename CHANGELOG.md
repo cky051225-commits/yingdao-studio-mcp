@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Install from GitHub with pip, using a Git tag or the tag's source archive.
+- Add installed package commands for Codex registration, connection checks, and stdio.
+- Keep the source checkout entry points and test the installed package on Windows CI.
+
 ## 1.1.2
 
 - Discover the local Studio 6.4.14 MCP port and rediscover it after a restart.
