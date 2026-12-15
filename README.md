@@ -1,21 +1,27 @@
 # 影刀 Studio MCP
 
-影刀 Studio MCP 是面向 Windows 的本地桥接服务。Codex 等 MCP 客户端可以通过它查看影刀应用和流程、查询指令文档、运行静态检查，以及编辑、保存和运行流程。
+影刀 Studio MCP 为 Codex 等客户端提供本机影刀工具。Windows 版接入运行中的 Studio，支持编排、保存和运行流程。macOS 版提供本地工程模式，支持查看、检查和预览流程，并可选择启用已发布应用的启动工具。
 
-[English](README.en.md) · [从 GitHub 安装](#从-github-安装) · [接口说明与工作原理](docs/mcp.md) · [更新记录](CHANGELOG.md) · [版本发布](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest)
+[English](README.en.md) · [Windows 安装](#windows-从-github-安装) · [macOS 安装与兼容性](docs/macos.md) · [接口说明与工作原理](docs/mcp.md) · [更新记录](CHANGELOG.md) · [版本发布](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest)
 
 ```text
-Codex / MCP 客户端 ── stdio ── 影刀 Studio MCP ── 本机 HTTP ── 影刀应用设计器
+Windows: MCP 客户端 ── stdio ── 本项目 ── 本机 HTTP ── 影刀设计器
+macOS:   MCP 客户端 ── stdio ── 本项目 ── 指定的本地影刀工程
 ```
 
-## 从 GitHub 安装
+| 平台 | 连接对象 | 支持的能力 |
+| --- | --- | --- |
+| Windows | 影刀 Studio 6.4.14 正在打开的应用 | 读取、编辑、检查、保存、运行流程 |
+| macOS 预览 | 选定的明文 v2 工程 | 查看流程、检查项目文件、生成修改差异。可选启动已发布应用 |
+
+## Windows 从 GitHub 安装
 
 需要 Windows、Python 3.11 或更高版本、Git，以及提供 Copilot MCP 本地端点的影刀应用设计器。当前实测版本为影刀 Studio 6.4.14。本项目运行时只使用 Python 标准库。
 
 在 PowerShell 执行下面三条命令。运行第三条前，在影刀应用设计器打开目标应用。
 
 ```powershell
-py -3 -m pip install --user --upgrade "git+https://github.com/cky051225-commits/yingdao-studio-mcp.git@v1.2.0"
+py -3 -m pip install --user --upgrade "git+https://github.com/cky051225-commits/yingdao-studio-mcp.git@v1.3.0"
 py -3 -m yingdao_studio_mcp install
 py -3 -m yingdao_studio_mcp check
 ```
@@ -23,7 +29,7 @@ py -3 -m yingdao_studio_mcp check
 没有安装 Git 时，可让 pip 直接安装 GitHub 上的标签源码。pip 会自动获取并解包，之后执行上面的注册和检查命令。
 
 ```powershell
-py -3 -m pip install --user --upgrade "https://github.com/cky051225-commits/yingdao-studio-mcp/archive/refs/tags/v1.2.0.tar.gz"
+py -3 -m pip install --user --upgrade "https://github.com/cky051225-commits/yingdao-studio-mcp/archive/refs/tags/v1.3.0.tar.gz"
 ```
 
 只有 `python` 命令时，把 `py -3` 换成 `python`。在虚拟环境中安装时省略 `--user`。连接成功后重新打开 Codex，发送「调用 `yd_status` 和 `yd_flows`，查看当前影刀应用与流程」。
@@ -90,6 +96,8 @@ py -3 -m yingdao_studio_mcp check --port 42600
 Codex 通过 `stdio` 启动本项目，使用 `tools/list` 获取工具与参数定义，再通过 `tools/call` 调用工具。桥接服务将流程操作转换成影刀 Studio 的 `xbot-bash` 命令，经本机 HTTP 发送到 6.4.14 的 `/api/v1/copilot-mcp/mcp`。流程的编译、保存和执行由影刀 Studio 完成。 [MCP 工具规范](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
 
 默认自动发现影刀进程的本机监听端口，并通过握手确认服务身份。影刀重启并重新打开应用后，下次调用会重新定位端点。完整工具参数、请求示例、会话头和重连行为见[接口说明与工作原理](docs/mcp.md)。
+
+macOS 从显式指定的项目读取已保存的流程数据。安装方式、工程格式和运行能力见 [macOS 文档](docs/macos.md)。
 
 ## 检测、升级和卸载
 

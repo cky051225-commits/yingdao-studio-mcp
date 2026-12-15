@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Add a macOS preview backend for inspecting plaintext v2 projects and previewing source changes without writes.
+- Support optional launch dispatch for a selected published Mac app using Yingdao's local launcher.
+- Add separate Codex registration and CI for the Mac project mode.
+
 ## 1.2.0
 
 - Install from GitHub with pip, using a Git tag or the tag's source archive.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "yingdao-studio-mcp"
 dynamic = ["version"]
-description = "Local stdio MCP bridge for Yingdao Studio on Windows"
+description = "Yingdao Studio MCP bridge for Windows and local macOS projects"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 keywords = ["mcp", "yingdao", "shadowbot", "rpa", "codex"]
 classifiers = [
     "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS :: MacOS X",
     "Programming Language :: Python :: 3",
 ]
 

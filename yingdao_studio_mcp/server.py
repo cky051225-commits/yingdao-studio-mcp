@@ -8,7 +8,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
 STUDIO_PATH = "/api/v1/copilot-mcp/mcp"
@@ -321,13 +321,7 @@ def result(x, error=False):
     }
 
 
-def dispatch(name, a):
-    entry = TOOL_BY_NAME.get(name)
-    if entry is None:
-        raise ValueError("Unknown Studio tool")
-    if read_only() and not entry["annotations"]["readOnlyHint"]:
-        raise ValueError("This tool is disabled by YINGDAO_STUDIO_READ_ONLY")
-    spec = entry["inputSchema"]
+def validate_arguments(spec, a):
     if (
         not isinstance(a, dict)
         or set(a) - spec["properties"].keys()
@@ -341,6 +335,15 @@ def dispatch(name, a):
                 raise ValueError(k)
         elif not isinstance(v, str) or not v.strip() or v not in f.get("enum", [v]):
             raise ValueError(k)
+
+
+def dispatch(name, a):
+    entry = TOOL_BY_NAME.get(name)
+    if entry is None:
+        raise ValueError("Unknown Studio tool")
+    if read_only() and not entry["annotations"]["readOnlyHint"]:
+        raise ValueError("This tool is disabled by YINGDAO_STUDIO_READ_ONLY")
+    validate_arguments(entry["inputSchema"], a)
     if name == "yd_guide":
         local_app_data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
         root = local_app_data / "ShadowBot/opencode/runtime/shared/skills"
@@ -400,7 +403,7 @@ def dispatch(name, a):
     )
 
 
-def handle(req):
+def handle(req, backend=None):
     m = req["method"]
     p = req.get("params", {})
     if m == "initialize":
@@ -415,12 +418,15 @@ def handle(req):
     if m == "ping":
         return {}
     if m == "tools/list":
+        if backend is not None:
+            return {"tools": backend.tools()}
         if read_only():
             return {"tools": [item for item in tools if item["annotations"]["readOnlyHint"]]}
         return {"tools": tools}
     if m == "tools/call":
         try:
-            response = dispatch(p["name"], p.get("arguments", {}))
+            call_tool = dispatch if backend is None else backend.call
+            response = call_tool(p["name"], p.get("arguments", {}))
             try:
                 if unpack(response).get("success") is False:
                     response["isError"] = True
@@ -442,7 +448,7 @@ def handle(req):
     raise ProtocolError(-32601, "Method not found")
 
 
-def process_request(line):
+def process_request(line, backend=None):
     response = {"jsonrpc": "2.0", "id": None}
     try:
         req = json.loads(line)
@@ -461,7 +467,7 @@ def process_request(line):
             raise ProtocolError(-32600, "Invalid request ID")
         if "params" in req and not isinstance(req["params"], dict):
             raise ProtocolError(-32602, "Parameters must be an object")
-        response["result"] = handle(req)
+        response["result"] = handle(req, backend)
     except (json.JSONDecodeError, UnicodeDecodeError):
         response["error"] = {"code": -32700, "message": "Parse error"}
     except ProtocolError as error:
@@ -469,10 +475,10 @@ def process_request(line):
     return response
 
 
-def main():
+def main(backend=None):
     sys.stdout.reconfigure(encoding="utf-8")
     for line in sys.stdin.buffer:
-        out = process_request(line)
+        out = process_request(line, backend)
         if out is not None:
             print(json.dumps(out, ensure_ascii=False), flush=True)
 

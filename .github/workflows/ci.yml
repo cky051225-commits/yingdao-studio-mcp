@@ -46,3 +46,43 @@ jobs:
           )
           assert b"yd_status" in completed.stdout
           '@ | python -I -
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -m pip install .
+      - name: Register and check a synthetic Mac project
+        run: |
+          export CODEX_HOME="$RUNNER_TEMP/yingdao-codex"
+          export PROJECT="$(python - <<'PY'
+          import os
+          import sys
+          sys.path.insert(0, "tests")
+          from test_macos import create_fixture
+          print(create_fixture(os.environ["RUNNER_TEMP"]))
+          PY
+          )"
+          python -I -m yingdao_studio_mcp install --project "$PROJECT"
+          python -I -m yingdao_studio_mcp check --project "$PROJECT"
+          python -I - <<'PY'
+          import json
+          import os
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          config = Path(os.environ["CODEX_HOME"]) / "config.toml"
+          entry = tomllib.loads(config.read_text("utf-8"))["mcp_servers"]["yingdao_studio_mac"]
+          result = subprocess.run(
+              [entry["command"], *entry["args"]],
+              input=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n',
+              capture_output=True,
+              check=True,
+          )
+          tools = {tool["name"] for tool in json.loads(result.stdout)["result"]["tools"]}
+          assert tools == {"yd_status", "yd_flows", "yd_read", "yd_check", "yd_preview"}
+          PY

@@ -13,22 +13,33 @@ from uuid import uuid4
 
 
 NAME = "yingdao_studio"
+MAC_NAME = "yingdao_studio_mac"
 
 
 def parse_config(data):
     return tomllib.loads(data.decode("utf-8-sig"))
 
 
-def registration(port, read_only=False):
-    server = Path(__file__).with_name("server.py").resolve(strict=True)
+def registration(port, read_only=False, *, project=None, allow_run=False, app_path=None):
+    name = NAME
+    if project is None:
+        server = Path(__file__).with_name("server.py").resolve(strict=True)
+        args = ["-I", str(server)]
+    else:
+        name = MAC_NAME
+        args = ["-I", "-m", "yingdao_studio_mcp", "serve", "--project", str(project)]
+        if allow_run:
+            args.append("--allow-run")
+        if app_path is not None:
+            args.extend(["--app-path", str(app_path)])
     entry = {
         "command": str(Path(sys.executable).absolute()),
-        "args": ["-I", str(server)],
+        "args": args,
         "startup_timeout_sec": 20,
         "tool_timeout_sec": 180,
         "enabled": True,
     }
-    lines = [f"[mcp_servers.{NAME}]"]
+    lines = [f"[mcp_servers.{name}]"]
     lines.extend(
         f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in entry.items()
     )
@@ -39,22 +50,22 @@ def registration(port, read_only=False):
         env["YINGDAO_STUDIO_READ_ONLY"] = "1"
     if env:
         entry["env"] = env
-        lines.extend(["", f"[mcp_servers.{NAME}.env]"])
+        lines.extend(["", f"[mcp_servers.{name}.env]"])
         lines.extend(f'{key} = "{value}"' for key, value in env.items())
     return entry, "\n".join(lines) + "\n"
 
 
-def install(target, entry, snippet):
+def install(target, entry, snippet, *, name=NAME):
     original = target.read_bytes() if target.exists() else None
     before = parse_config(original or b"")
     servers = before.get("mcp_servers", {})
     if not isinstance(servers, dict):
         raise ValueError("现有 mcp_servers 不是 TOML 表。请在检查配置后用 --preview 查看配置片段。")
-    if NAME in servers:
-        if servers[NAME] == entry:
-            print(f"已注册 {NAME}，无需重复安装。\n{target}")
+    if name in servers:
+        if servers[name] == entry:
+            print(f"已注册 {name}，无需重复安装。\n{target}")
             return
-        raise ValueError(f"{target} 已有其他 {NAME} 配置。请用 --preview 查看新配置并手动更新。")
+        raise ValueError(f"{target} 已有其他 {name} 配置。请用 --preview 查看新配置并手动更新。")
 
     existing = original or b""
     newline = b"\r\n" if b"\r\n" in existing else b"\n"
@@ -62,7 +73,7 @@ def install(target, entry, snippet):
     appended = snippet.encode("utf-8").replace(b"\n", newline)
     updated = existing + (separator if existing else b"") + appended
     expected = copy.deepcopy(before)
-    expected.setdefault("mcp_servers", {})[NAME] = entry
+    expected.setdefault("mcp_servers", {})[name] = entry
     try:
         parsed = parse_config(updated)
     except tomllib.TOMLDecodeError as error:
@@ -91,7 +102,7 @@ def install(target, entry, snippet):
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)
-    print(f"已注册 {NAME}\n{target}\n请重新打开 Codex，或在新会话中使用。")
+    print(f"已注册 {name}\n{target}\n请重新打开 Codex，或在新会话中使用。")
 
 
 def add_arguments(parser):
@@ -100,16 +111,18 @@ def add_arguments(parser):
     parser.add_argument("--read-only", action="store_true", help="仅公开只读工具")
 
 
-def run(options, parser):
+def run(options, parser, *, project=None, allow_run=False, app_path=None):
     if options.port is not None and not 1 <= options.port <= 65535:
         parser.error("--port 必须是 1–65535 的端口号")
     try:
-        entry, snippet = registration(options.port, options.read_only)
+        entry, snippet = registration(
+            options.port, options.read_only, project=project, allow_run=allow_run, app_path=app_path
+        )
         if options.preview:
             print(snippet, end="")
         else:
             codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser().resolve()
-            install(codex_home / "config.toml", entry, snippet)
+            install(codex_home / "config.toml", entry, snippet, name=MAC_NAME if project is not None else NAME)
     except (OSError, ValueError) as error:
         print(f"安装未完成：{error}", file=sys.stderr)
         return 1

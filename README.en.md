@@ -1,20 +1,20 @@
 # Yingdao Studio MCP
 
-[简体中文](README.md) · [Install from GitHub](#install-from-github) · [MCP interface and architecture (Chinese)](docs/mcp.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest)
+[简体中文](README.md) · [Install from GitHub](#windows-installation) · [macOS setup (Chinese)](docs/macos.md) · [MCP interface and architecture (Chinese)](docs/mcp.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/cky051225-commits/yingdao-studio-mcp/releases/latest)
 
-A local Model Context Protocol bridge for Yingdao Studio on Windows. It connects stdio clients such as Codex to the designer’s loopback Copilot MCP endpoint. Use it to inspect apps and flows, check diagnostics, look up instruction documentation, and edit or run flows.
+A local Model Context Protocol bridge for Yingdao Studio. The Windows backend connects to the designer’s loopback endpoint. The macOS preview inspects a selected plaintext v2 project, checks files, and previews changes without writing them. It can optionally dispatch a published app through Yingdao's launcher. [macOS setup and limits](docs/macos.md)
 
-## Install from GitHub
+## Windows installation
 
 Requirements are Windows, Python 3.11 or later, and Git. Open an app in the Yingdao Studio designer before running the connection check. Studio 6.4.14 was tested. The bridge uses the Python standard library.
 
 ```powershell
-py -3 -m pip install --user --upgrade "git+https://github.com/cky051225-commits/yingdao-studio-mcp.git@v1.2.0"
+py -3 -m pip install --user --upgrade "git+https://github.com/cky051225-commits/yingdao-studio-mcp.git@v1.3.0"
 py -3 -m yingdao_studio_mcp install
 py -3 -m yingdao_studio_mcp check
 ```
 
-Without Git, use `https://github.com/cky051225-commits/yingdao-studio-mcp/archive/refs/tags/v1.2.0.tar.gz` as the pip install URL. Pip handles extraction. Omit `--user` inside a virtual environment. After a successful check, restart Codex and ask it to call `yd_status` and `yd_flows`.
+Without Git, use `https://github.com/cky051225-commits/yingdao-studio-mcp/archive/refs/tags/v1.3.0.tar.gz` as the pip install URL. Pip handles extraction. Omit `--user` inside a virtual environment. After a successful check, restart Codex and ask it to call `yd_status` and `yd_flows`.
 
 To run from a checkout, clone the repository, then run `install.cmd` and `check.cmd`. To migrate an older portable setup, use `py -3 -m yingdao_studio_mcp install --preview` to get the updated Codex entry and replace the existing `yingdao_studio` entry.
 

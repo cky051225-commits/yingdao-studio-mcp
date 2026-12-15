@@ -10,15 +10,18 @@ from pathlib import Path
 from threading import Timer
 
 
-def check(port, offline=False, read_only=False):
-    server = Path(__file__).with_name("server.py").resolve(strict=True)
+def check(port, offline=False, read_only=False, *, project=None):
+    if project is None:
+        entry = ["-I", str(Path(__file__).with_name("server.py").resolve(strict=True))]
+    else:
+        entry = ["-I", "-m", "yingdao_studio_mcp", "serve", "--project", str(project)]
     env = dict(os.environ)
     if port is not None:
         env["YINGDAO_STUDIO_PORT"] = str(port)
     if read_only:
         env["YINGDAO_STUDIO_READ_ONLY"] = "1"
     with subprocess.Popen(
-        [sys.executable, "-I", str(server)],
+        [sys.executable, *entry],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         encoding="utf-8",
@@ -68,16 +71,17 @@ def check(port, offline=False, read_only=False):
             tools = {tool["name"] for tool in send("tools/list", {})["tools"]}
             if info["serverInfo"]["name"] != "yingdao-studio" or not {"yd_status", "yd_flows"} <= tools:
                 raise RuntimeError("未发现预期的影刀 MCP 服务或工具")
-            if read_only and {"yd_command", "yd_write", "yd_run", "yd_save", "yd_create"} & tools:
+            if read_only and {"yd_command", "yd_write", "yd_run", "yd_save", "yd_create", "yd_run_app"} & tools:
                 raise RuntimeError("只读模式公开了可修改工具")
             if offline:
                 print(f"本地 MCP 握手成功。发现 {len(tools)} 个工具。")
             else:
                 status = call("yd_status")
                 flows = call("yd_flows")
-                if not status["app"]["app_id"] or flows["total"] < 1:
+                if project is None and (not status["app"]["app_id"] or flows["total"] < 1):
                     raise RuntimeError("请先在影刀应用设计器中打开一个应用")
-                print(f"连接成功。发现 {len(tools)} 个工具，当前应用有 {flows['total']} 个流程。")
+                message = "连接成功" if project is None else "Mac 工程读取成功"
+                print(f"{message}。发现 {len(tools)} 个工具，当前应用有 {flows['total']} 个流程。")
         finally:
             timer.cancel()
             bridge.stdin.close()
@@ -93,11 +97,11 @@ def add_arguments(parser):
     parser.add_argument("--read-only", action="store_true", help="使用只读模式启动检测服务")
 
 
-def run(options, parser):
+def run(options, parser, *, project=None):
     if options.port is not None and not 1 <= options.port <= 65535:
         parser.error("--port 必须是 1–65535 的端口号")
     try:
-        check(options.port, options.offline, options.read_only)
+        check(options.port, options.offline, options.read_only, project=project)
     except (KeyError, OSError, RuntimeError, ValueError) as error:
         print(f"连接检测失败：{error}", file=sys.stderr)
         return 1

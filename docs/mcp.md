@@ -4,6 +4,8 @@
 
 本项目连接 MCP 客户端与本机影刀 Studio 6.4.14。客户端负责发现并调用工具，桥接服务负责连接与转发，影刀设计器负责读取、创建、编译和执行当前应用里的流程。
 
+本文描述 Windows 实时桥接。macOS 使用独立的本地工程接口，工具参数和平台限制见 [macOS 安装与兼容性](macos.md)。
+
 ## 两侧的接口
 
 | 接口 | 传输 | 用途 |
@@ -13,7 +15,7 @@
 
 这里的 Copilot MCP 指影刀设计器本机提供的接口。端口发现以 Windows 上的 `ShadowBot.Shell.exe` 进程及其监听端口为依据。 [影刀开发者社区的 6.4.14 接口说明](https://www.yingdao.com/community/detaildiscuss?id=1019898659614580736) · [MCP 生命周期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)
 
-从 GitHub 安装后，通用客户端可用 `python -m yingdao_studio_mcp serve` 启动。Codex 注册命令会使用当前解释器和桥接脚本的绝对路径，通过 `-I` 启动脚本。 [安装方法](../README.md#从-github-安装)
+从 GitHub 安装后，通用客户端可用 `python -m yingdao_studio_mcp serve` 启动。Codex 注册命令会使用当前解释器和桥接脚本的绝对路径，通过 `-I` 启动脚本。 [安装方法](../README.md#windows-从-github-安装)
 
 ## 一次调用是怎么完成的
 
